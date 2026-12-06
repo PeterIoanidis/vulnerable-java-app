@@ -15,6 +15,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.sql.*;
 import java.util.*;
 
@@ -28,7 +29,7 @@ public class VulnerableController {
 
     // In-memory user store (simulating database)
     private static final List<Map<String, Object>> users = new ArrayList<>();
-    private final Random random = new Random();
+    private final SecureRandom random = new SecureRandom();
 
     static {
         Map<String, Object> admin = new HashMap<>();
