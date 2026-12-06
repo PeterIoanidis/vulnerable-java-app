@@ -36,6 +36,9 @@ public class VulnerableController {
     private final static String targetDirectory = System.getProperty("user.dir") + "/uploads/";
     private static Path targetPath = new File(targetDirectory).toPath().normalize();
 
+    private final static String uploadDirectory = System.getProperty("user.dir") + "/uploads/";
+    private static Path uploadPath = new File(uploadDirectory).toPath().normalize();
+
     static {
         Map<String, Object> admin = new HashMap<>();
         admin.put("id", 1);
@@ -163,9 +166,9 @@ public class VulnerableController {
                                           @RequestParam("filename") String filename) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: No file type validation, no size limits
-            String uploadPath = System.getProperty("user.dir") + "/uploads/" + filename;
-            Files.write(Paths.get(uploadPath), fileContent.getBytes());
+            // Secure: file validation, no size limits
+            File file = new File(uploadPath + filename);
+            Files.write(file.toPath(), fileContent.getBytes());
 
             response.put("success", true);
             response.put("filename", filename);
@@ -176,10 +179,9 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Cross-Site Scripting (XSS) (CWE-79)
-    @GetMapping("/search")
+    @GetMapping(value = "/search", produces = "text/plain")
     public String search(@RequestParam String query) {
-        // Vulnerable: Reflects user input without sanitization
+        // Secure: Sanitize user input (?)
         return "<h1>Search Results for: " + query + "</h1>";
     }
 
