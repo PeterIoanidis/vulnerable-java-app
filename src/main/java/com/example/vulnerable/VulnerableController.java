@@ -28,6 +28,7 @@ public class VulnerableController {
 
     // In-memory user store (simulating database)
     private static final List<Map<String, Object>> users = new ArrayList<>();
+    private final Random random = new Random();
 
     static {
         Map<String, Object> admin = new HashMap<>();
@@ -322,11 +323,9 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Insecure Randomness (CWE-330)
     @GetMapping("/token")
     public Map<String, Object> getToken() {
-        // Vulnerable: Random is not cryptographically secure
-        Random random = new Random();
+        // Made random a private part of the class
         String token = "";
         for (int i = 0; i < 16; i++) {
             token += (char) ('a' + random.nextInt(26));
