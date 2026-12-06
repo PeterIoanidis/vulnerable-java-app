@@ -1,6 +1,7 @@
 package com.example.vulnerable;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.springframework.web.bind.annotation.*;
 import org.w3c.dom.Document;
 import org.yaml.snakeyaml.Yaml;
@@ -13,6 +14,7 @@ import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -30,6 +32,9 @@ public class VulnerableController {
     // In-memory user store (simulating database)
     private static final List<Map<String, Object>> users = new ArrayList<>();
     private final SecureRandom random = new SecureRandom();
+
+    private final static String targetDirectory = System.getProperty("user.dir") + "/uploads/";
+    private static Path targetPath = new File(targetDirectory).toPath().normalize();
 
     static {
         Map<String, Object> admin = new HashMap<>();
@@ -135,14 +140,16 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Path Traversal (CWE-22)
     @GetMapping("/files")
     public Map<String, Object> getFile(@RequestParam String filename) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: No sanitization of file path
-            String filePath = System.getProperty("user.dir") + "/uploads/" + filename;
-            String content = new String(Files.readAllBytes(Paths.get(filePath)));
+            // Secure: Validate file path
+            File file = new File(targetPath + filename);
+            if (!file.toPath().normalize().startsWith(targetPath)) {
+                throw new IOException("Entry is outside of the target directory");
+            }
+            String content = new String(Files.readAllBytes(file.toPath()));
             response.put("content", content);
         } catch (IOException e) {
             response.put("error", "File not found");
