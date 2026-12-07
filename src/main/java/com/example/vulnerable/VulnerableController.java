@@ -45,6 +45,12 @@ public class VulnerableController {
         "weather.example.com"
     );
 
+    private static final Set<String> ALLOWED_CLASSES = Set.of(
+        "com.example.demo.User",
+        "java.lang.String",
+        "java.lang.Integer"
+    );
+
     static {
         Map<String, Object> admin = new HashMap<>();
         admin.put("id", 1);
@@ -237,14 +243,26 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Insecure Deserialization (CWE-502)
     @PostMapping("/deserialize")
     public Map<String, Object> deserialize(@RequestBody byte[] data) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: Deserializing untrusted data
+            // Secure: Check if the object is allowed to be desirialized
             ByteArrayInputStream bis = new ByteArrayInputStream(data);
             ObjectInputStream ois = new ObjectInputStream(bis);
+            ois.setObjectInputFilter(info -> {
+                Class<?> clazz = info.serialClass();
+
+                if (clazz == null) {
+                    return ObjectInputFilter.Status.UNDECIDED;
+                }
+
+                if (ALLOWED_CLASSES.contains(clazz.getName())) {
+                    return ObjectInputFilter.Status.ALLOWED;
+                }
+
+                return ObjectInputFilter.Status.REJECTED;
+            });
             Object obj = ois.readObject();
             ois.close();
 
