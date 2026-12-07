@@ -12,6 +12,7 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.*;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,6 +39,11 @@ public class VulnerableController {
 
     private final static String uploadDirectory = System.getProperty("user.dir") + "/uploads/";
     private static Path uploadPath = new File(uploadDirectory).toPath().normalize();
+
+    private static final Set<String> ALLOWED_HOSTS = Set.of(
+        "api.example.com",
+        "weather.example.com"
+    );
 
     static {
         Map<String, Object> admin = new HashMap<>();
@@ -185,13 +191,17 @@ public class VulnerableController {
         return "<h1>Search Results for: " + query + "</h1>";
     }
 
-    // VULNERABILITY: Server-Side Request Forgery (SSRF) (CWE-918)
     @GetMapping("/proxy")
     public Map<String, Object> proxy(@RequestParam String url) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: No URL validation, allows internal network access
-            URL targetUrl = new URL(url);
+            // Secure: Use an allow list to prevent malicious access
+            if (!isAllowedUrl(url)) {
+                response.put("error", "URL is not allowed");
+                return response;
+            }
+
+            URL targetUrl = URI.create(url).toURL();
             HttpURLConnection connection = (HttpURLConnection) targetUrl.openConnection();
             connection.setRequestMethod("GET");
 
@@ -238,7 +248,11 @@ public class VulnerableController {
             Object obj = ois.readObject();
             ois.close();
 
-            response.put("result", obj.toString());
+            if (obj == null) {
+                response.put("result", "The object is null");
+            } else { // Prevent nullPointerException
+                response.put("result", obj.toString());
+            }
         } catch (Exception e) {
             response.put("error", e.getMessage());
         }
@@ -399,5 +413,21 @@ public class VulnerableController {
         response.put("status", "running");
         response.put("vulnerabilities", "many");
         return response;
+    }
+
+    private boolean isAllowedUrl(String url) {
+        try {
+            URI uri = URI.create(url);
+
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+
+            return "https".equalsIgnoreCase(scheme)
+                    && host != null
+                    && ALLOWED_HOSTS.contains(host.toLowerCase());
+
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 }
