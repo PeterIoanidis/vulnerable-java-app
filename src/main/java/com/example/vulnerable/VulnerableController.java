@@ -135,7 +135,7 @@ public class VulnerableController {
         while(tokenizer.hasMoreTokens()) {
             cmdList.add(tokenizer.nextToken());
         }
-        String[] cmdArray = (String[]) cmdList.toArray();
+        String[] cmdArray = cmdList.toArray(new String[0]);
         try {
             // Secure: Tokenize the string and make Java take care to filter out dangerous characters
             Process process = Runtime.getRuntime().exec(cmdArray);
